@@ -7,3 +7,4 @@ export * from './macros.ts';
 export * from './prompt-builder.ts';
 export * from './llm-client.ts';
 export * from './crypto-sync.ts';
+export * from './lan.ts';

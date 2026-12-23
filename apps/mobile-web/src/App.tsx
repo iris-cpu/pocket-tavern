@@ -21,6 +21,7 @@ import { CharactersView } from './components/CharactersView';
 import { ImportView } from './components/ImportView';
 import { ChatView } from './components/ChatView';
 import { SettingsSyncView } from './components/SettingsSyncView';
+import { AutoSync, useAutoSync, nativeAndroid } from './components/AutoSync';
 
 type Tab = 'chat' | 'characters' | 'import' | 'settings';
 
@@ -55,6 +56,9 @@ export const App: React.FC = () => {
   const [hydrated, setHydrated] = useState(false);
   const [tab, setTab] = useState<Tab>('characters');
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const [generating,setGenerating]=useState(0);
+  const [storageError,setStorageError]=useState(false);
+  const sync=useAutoSync(state,setState,hydrated,generating>0 || showOnboarding || storageError);
 
   useEffect(() => {
     loadAppState().then((loaded) => {
@@ -74,7 +78,7 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     if (!hydrated) return;
-    saveAppState(state).catch(() => {});
+    saveAppState(state).then(()=>setStorageError(false)).catch(()=>setStorageError(true));
   }, [state, hydrated]);
 
   const activeProvider =
@@ -216,11 +220,15 @@ export const App: React.FC = () => {
 
   return (
     <div className="app-shell">
+      {storageError && <div role="alert" className="banner err">本机保存失败，已暂停同步。请导出备份并检查剩余空间。</div>}
       <main className="main-area">
         {tab === 'chat' && (
           <ChatView
             character={activeCharacter}
             session={activeSession}
+            sessions={state.chats.filter(c=>c.characterId===activeCharacter?.id)}
+            onSession={id=>setState(prev=>({...prev,activeChatId:id}))}
+            onGenerating={running=>setGenerating(n=>Math.max(0,n+(running?1:-1)))}
             provider={activeProvider}
             preset={activePreset}
             presets={state.presets}
@@ -276,6 +284,7 @@ export const App: React.FC = () => {
 
         {tab === 'settings' && (
           <SettingsSyncView
+            autoSync={<AutoSync sync={sync} warnings={state.lan?.warnings} clear={()=>setState(s=>({...s,lan:s.lan?{...s.lan,warnings:[]}:undefined}))}/>}
             state={state}
             onUpdateProvider={handleUpdateProvider}
             onSelectProvider={(id) => setState((prev) => ({ ...prev, activeProviderId: id }))}
@@ -285,7 +294,7 @@ export const App: React.FC = () => {
               setState((prev) => ({ ...prev, theme: prev.theme === 'dark' ? 'light' : 'dark' }))
             }
             onUpdateWebDav={handleWebDav => handleUpdateWebDav(handleWebDav)}
-            onRestoreState={(next) => setState({ ...next, onboardingDone: true })}
+            onRestoreState={(next) => {sync.disconnect();setState({ ...next, onboardingDone: true });}}
           />
         )}
       </main>
@@ -314,6 +323,11 @@ export const App: React.FC = () => {
           providers={state.providers}
           activeProviderId={state.activeProviderId}
           persona={activePersona}
+          onPair={nativeAndroid?()=>{
+            setState(prev=>({...prev,onboardingDone:true}));
+            setShowOnboarding(false);
+            setTab('settings');
+          }:undefined}
           onComplete={(updatedProvider, updatedPersona) => {
             setState((prev) => ({
               ...prev,

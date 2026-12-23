@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { fetchProviderModels, type Persona, type ProviderConfig } from '@pocket-tavern/core';
 
 interface Props {
+  onPair?: () => void;
   providers: ProviderConfig[];
   activeProviderId: string;
   persona: Persona;
@@ -10,6 +11,7 @@ interface Props {
 }
 
 export const OnboardingSheet: React.FC<Props> = ({
+  onPair,
   providers,
   activeProviderId,
   persona,
@@ -97,6 +99,7 @@ export const OnboardingSheet: React.FC<Props> = ({
           </div>
           <button className="btn sm" onClick={onSkip}>稍后配置</button>
         </div>
+        {onPair && <button className="btn primary block" onClick={onPair}>从电脑同步 · 扫码配对</button>}
 
         <div className="col">
           <span className="label">第 1 步 · 选择模型渠道</span>

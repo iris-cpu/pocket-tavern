@@ -34,6 +34,9 @@ jobs:
       - name: Build web bundle
         run: npm run build
 
+      - name: Test encrypted sync with throwaway stores
+        run: node --test desktop/sync.test.mjs
+
       - name: Install Capacitor Android toolchain
         run: npm install --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
 
@@ -45,6 +48,7 @@ jobs:
       - name: Enable cleartext traffic for optional self-hosted proxies
         run: |
           MANIFEST="android/app/src/main/AndroidManifest.xml"
+          sed -i '/<application/i\    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />' "$MANIFEST"
           if ! grep -q "usesCleartextTraffic" "$MANIFEST"; then
             sed -i 's/<application/<application android:usesCleartextTraffic="true"/' "$MANIFEST"
           fi

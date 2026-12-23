@@ -11,6 +11,7 @@ import {
 import type { AppState, WebDavConfig } from '../db';
 
 interface Props {
+  autoSync: React.ReactNode;
   state: AppState;
   onUpdateProvider: (p: ProviderConfig) => void;
   onSelectProvider: (id: string) => void;
@@ -22,6 +23,7 @@ interface Props {
 }
 
 export const SettingsSyncView: React.FC<Props> = ({
+  autoSync,
   state,
   onUpdateProvider,
   onSelectProvider,
@@ -155,6 +157,7 @@ export const SettingsSyncView: React.FC<Props> = ({
       </div>
 
       {msg && <div className={`banner ${msg.kind}`}>{msg.text}</div>}
+      {autoSync}
 
       {/* Provider Settings */}
       <div className="card">

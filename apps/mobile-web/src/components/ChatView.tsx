@@ -17,6 +17,9 @@ import {
 } from '@pocket-tavern/core';
 
 interface Props {
+  sessions: ChatSession[];
+  onSession: (id:string)=>void;
+  onGenerating: (running:boolean)=>void;
   character: CharacterCard | null;
   session: ChatSession | null;
   provider: ProviderConfig;
@@ -57,6 +60,7 @@ function wrapSandboxDoc(html: string): string {
 }
 
 export const ChatView: React.FC<Props> = ({
+  sessions,onSession,onGenerating,
   character,
   session,
   provider,
@@ -114,7 +118,6 @@ export const ChatView: React.FC<Props> = ({
     }
 
     setErrorText(null);
-    setStreaming(true);
     const controller = new AbortController();
     abortRef.current = controller;
 
@@ -165,9 +168,10 @@ export const ChatView: React.FC<Props> = ({
       };
     }
 
-    onUpdateSession(workingSession);
-
+    setStreaming(true);
+    onGenerating(true);
     try {
+      onUpdateSession(workingSession);
       await streamChatCompletion(provider, preset, built.messages, {
         signal: controller.signal,
         onChunk: (_delta, fullText, reasoning) => {
@@ -190,6 +194,7 @@ export const ChatView: React.FC<Props> = ({
         setErrorText(err instanceof Error ? err.message : String(err));
       }
     } finally {
+      onGenerating(false);
       setStreaming(false);
       abortRef.current = null;
     }
@@ -308,6 +313,13 @@ export const ChatView: React.FC<Props> = ({
       {/* Collapsible Quick Control Bar */}
       {showQuickBar && (
         <div className="card" style={{ borderRadius: 0, borderLeft: 'none', borderRight: 'none', borderTop: 'none' }}>
+          <div className="row">
+            <span className="label">聊天记录</span>
+            <select className="select" style={{width:'68%'}} disabled={streaming || !!editingMsgId}
+              value={session.id} onChange={e=>onSession(e.target.value)}>
+              {sessions.map(c=><option key={c.id} value={c.id}>{c.title} · {c.messages.length} 条</option>)}
+            </select>
+          </div>
           <div className="row">
             <span className="label">快速切模型</span>
             <select

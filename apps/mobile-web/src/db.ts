@@ -16,6 +16,7 @@ export interface WebDavConfig {
 }
 
 export interface AppState {
+  lan?: import('@pocket-tavern/core').Tracking;
   version: 1;
   theme: 'dark' | 'light';
   onboardingDone: boolean;
